@@ -1,4 +1,5 @@
-const CACHE_NAME = 'domino-calc-v1';
+const CACHE_NAME = 'domino-calc-v2';
+
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -8,24 +9,20 @@ const ASSETS_TO_CACHE = [
     './icon-512.png'
 ];
 
-// تثبيت وتخزين الملفات الأساسية
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS_TO_CACHE).catch(() => {
-                // إذا لم توجد بعض الملفات (مثل الأيقونات) أكمل التخزين للموجود
-                return Promise.all(
-                    ASSETS_TO_CACHE.map(url =>
-                        cache.add(url).catch(() => null)
-                    )
-                );
-            });
+            // نضيف كل ملف على حدة حتى لا يفشل الكاش كله إذا ملف واحد مفقود
+            return Promise.all(
+                ASSETS_TO_CACHE.map((url) =>
+                    cache.add(url).catch((err) => console.warn('تخطي الملف:', url, err))
+                )
+            );
         })
     );
     self.skipWaiting();
 });
 
-// تفعيل وحذف الكاشات القديمة
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
@@ -39,14 +36,12 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// اعتراض الطلبات: الكاش أولاً ثم الشبكة
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
             if (cachedResponse) {
-                // تحديث الكاش في الخلفية عند توفر إنترنت
                 event.waitUntil(
                     fetch(event.request)
                         .then((networkResponse) => {
@@ -76,7 +71,6 @@ self.addEventListener('fetch', (event) => {
                     return networkResponse;
                 })
                 .catch(() => {
-                    // عند انقطاع الإنترنت وعدم وجود الملف في الكاش
                     if (event.request.mode === 'navigate') {
                         return caches.match('./index.html');
                     }
