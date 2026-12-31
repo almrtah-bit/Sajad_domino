@@ -4,18 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>حاسبة الدومنة</title>
-    <link rel="manifest" href="manifest.json">
+
+    <!-- ✅ مسار نسبي للمانيفست ليعمل داخل مجلد فرعي على GitHub Pages -->
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0f3d2e">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="حاسبة الدومنة">
+    <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <!-- خط Cairo محلياً (يعمل بدون إنترنت) -->
+    <!-- خط Cairo المحلي (يعمل بدون إنترنت) -->
     <style>
         @font-face {
             font-family: 'CairoLocal';
-            src: url('Cairo-Variable.woff2') format('woff2-variations'),
-                 url('Cairo-Variable.woff2') format('woff2');
+            src: url('./Cairo-Variable.woff2') format('woff2-variations'),
+                 url('./Cairo-Variable.woff2') format('woff2');
             font-weight: 200 900;
             font-style: normal;
             font-display: swap;
@@ -375,11 +379,7 @@
         }
         .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c2b69e; }
 
-        .domino-icon {
-            width: 24px;
-            height: 24px;
-            display: block;
-        }
+        .domino-icon { width: 24px; height: 24px; display: block; }
 
         .top-center-info {
             display: flex;
@@ -1291,6 +1291,26 @@
             transition: transform 0.1s, box-shadow 0.1s;
         }
         .confirm-delete-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #991b1b; }
+
+        /* زر التثبيت المخصص */
+        #pwa-install-btn {
+            display: none;
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #1c1917;
+            border: 2px solid #1c1917;
+            padding: 10px 20px;
+            border-radius: 14px;
+            font-family: 'CairoLocal', sans-serif;
+            font-weight: 900;
+            font-size: 0.92rem;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #92400e, 0 8px 20px rgba(0,0,0,0.4);
+        }
     </style>
 </head>
 <body>
@@ -1576,6 +1596,9 @@
 
 <div id="confetti-layer"></div>
 
+<!-- زر التثبيت المخصص -->
+<button id="pwa-install-btn" onclick="installPWA()">⬇️ تثبيت التطبيق</button>
+
 <script>
     const STORAGE_KEY = 'domino_game_state_v5';
     const ARCHIVE_KEY = 'domino_archive_games_v5';
@@ -1591,7 +1614,6 @@
     let currentInputStr = '0';
     let timerInterval = null;
     let viewingArchiveIndex = null;
-
     let pendingDeleteAction = null;
 
     function escapeHtml(text) {
@@ -1602,7 +1624,6 @@
 
     function openConfirmModal(type, index, labelText) {
         pendingDeleteAction = { type, index };
-
         const titleEl = document.getElementById('confirm-title');
         const msgEl = document.getElementById('confirm-message');
         const delBtn = document.getElementById('confirm-delete-btn');
@@ -1616,7 +1637,6 @@
             msgEl.innerHTML = `سيتم حذف <b>${escapeHtml(labelText)}</b> نهائياً من أرشيف المباريات السابقة، ولا يمكن استعادتها لاحقاً. هل تريد المتابعة؟`;
             delBtn.innerHTML = '🗑️ حذف المباراة';
         }
-
         document.getElementById('confirm-overlay').classList.add('show');
     }
 
@@ -1629,12 +1649,8 @@
         if (!pendingDeleteAction) return;
         const { type, index } = pendingDeleteAction;
         closeConfirmModal();
-
-        if (type === 'round') {
-            performDeleteRound(index);
-        } else if (type === 'archive') {
-            performDeleteArchiveGame(index);
-        }
+        if (type === 'round') performDeleteRound(index);
+        else if (type === 'archive') performDeleteArchiveGame(index);
     }
 
     function startDateTimeTimer() {
@@ -1679,13 +1695,8 @@
 
     function persistState() {
         const data = {
-            targetScore,
-            team1Score,
-            team2Score,
-            roundNumber,
-            roundsHistory,
-            gameInProgress,
-            gameFinished,
+            targetScore, team1Score, team2Score, roundNumber, roundsHistory,
+            gameInProgress, gameFinished,
             team1Name: document.getElementById('game-name-1').innerText || 'الفريق 1',
             team2Name: document.getElementById('game-name-2').innerText || 'الفريق 2'
         };
@@ -1696,9 +1707,7 @@
         try {
             const arr = JSON.parse(localStorage.getItem(ARCHIVE_KEY));
             return Array.isArray(arr) ? arr : [];
-        } catch {
-            return [];
-        }
+        } catch { return []; }
     }
 
     function saveFinishedGameToArchive(winnerTeam) {
@@ -1708,16 +1717,12 @@
                       + ' - ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
         const matchRecord = {
-            date: dateStr,
-            targetScore: targetScore,
+            date: dateStr, targetScore,
             team1Name: document.getElementById('game-name-1').innerText,
             team2Name: document.getElementById('game-name-2').innerText,
-            team1Score: team1Score,
-            team2Score: team2Score,
-            winnerTeam: winnerTeam,
+            team1Score, team2Score, winnerTeam,
             roundsHistory: JSON.parse(JSON.stringify(roundsHistory))
         };
-
         archive.unshift(matchRecord);
         localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archive));
     }
@@ -1741,7 +1746,6 @@
         const countBadge = document.getElementById('past-count-badge');
         const list = document.getElementById('past-games-cards-list');
         list.innerHTML = '';
-
         countBadge.innerText = archive.length;
 
         if (archive.length === 0) {
@@ -1755,7 +1759,6 @@
             const loserName = escapeHtml(isTeam1Winner ? game.team2Name : game.team1Name);
             const winnerScore = isTeam1Winner ? game.team1Score : game.team2Score;
             const loserScore = isTeam1Winner ? game.team2Score : game.team1Score;
-
             const rounds = game.roundsHistory || [];
             const winnerRoundsCount = rounds.filter(r => r.winnerTeam === game.winnerTeam).length;
             const loserRoundsCount = rounds.filter(r => r.winnerTeam !== game.winnerTeam).length;
@@ -1786,8 +1789,7 @@
         const archive = getArchive();
         const game = archive[index];
         if (!game) return;
-        const dateLabel = game.date || 'مباراة سابقة';
-        openConfirmModal('archive', index, `مباراة ${dateLabel}`);
+        openConfirmModal('archive', index, `مباراة ${game.date || 'سابقة'}`);
     }
 
     function performDeleteArchiveGame(index) {
@@ -1802,13 +1804,10 @@
         const game = archive[index];
         if (!game) return;
         viewingArchiveIndex = index;
-
         document.getElementById('history-screen-title').innerText = 'سجل مباراة سابقة';
         document.getElementById('history-team1-name').innerText = game.team1Name;
         document.getElementById('history-team2-name').innerText = game.team2Name;
-
         renderSpecificHistory(game.roundsHistory || [], game.team1Score, game.team2Score, game.targetScore, true);
-
         document.getElementById('screen-past-games').classList.remove('active');
         document.getElementById('screen-setup').classList.remove('active');
         document.getElementById('screen-game').classList.remove('active');
@@ -1843,14 +1842,8 @@
         const name1 = raw1 || 'الفريق 1';
         const name2 = raw2 || 'الفريق 2';
 
-        team1Score = 0;
-        team2Score = 0;
-        roundNumber = 1;
-        selectedTeam = null;
-        roundsHistory = [];
-        gameInProgress = true;
-        gameFinished = false;
-        viewingArchiveIndex = null;
+        team1Score = 0; team2Score = 0; roundNumber = 1; selectedTeam = null;
+        roundsHistory = []; gameInProgress = true; gameFinished = false; viewingArchiveIndex = null;
 
         document.getElementById('game-name-1').innerText = name1;
         document.getElementById('game-name-2').innerText = name2;
@@ -1909,45 +1902,34 @@
     function selectWinnerTeam(teamNum) {
         if (gameFinished) return;
         if (document.activeElement) document.activeElement.blur();
-
         selectedTeam = teamNum;
-
         document.getElementById('tile-1').classList.toggle('picked-team1', teamNum === 1);
         document.getElementById('tile-2').classList.toggle('picked-team2', teamNum === 2);
-
         document.getElementById('points-input-box').classList.remove('disabled-box');
         document.getElementById('points-input-box').classList.add('flash');
         setTimeout(() => document.getElementById('points-input-box').classList.remove('flash'), 460);
-
         document.querySelectorAll('.num-btn').forEach(btn => btn.disabled = false);
-
         const prompt = document.getElementById('prompt-text');
         prompt.innerText = 'أدخل نقاط الجولة الآن';
         prompt.classList.add('ready');
-
         currentInputStr = '0';
         document.getElementById('points-input').value = '0';
-
         updateStepIndicator(2);
         updateAddButton();
     }
 
     function resetInputState() {
         if (document.activeElement) document.activeElement.blur();
-
         selectedTeam = null;
         document.getElementById('tile-1').classList.remove('picked-team1');
         document.getElementById('tile-2').classList.remove('picked-team2');
-
         currentInputStr = '0';
         document.getElementById('points-input').value = '0';
         document.getElementById('points-input-box').classList.add('disabled-box');
         document.querySelectorAll('.num-btn').forEach(btn => btn.disabled = true);
-
         const prompt = document.getElementById('prompt-text');
         prompt.innerText = 'اضغط على حجر الفريق الفائز بالجولة';
         prompt.classList.remove('ready');
-
         updateStepIndicator(1);
         updateAddButton();
     }
@@ -1984,7 +1966,6 @@
         const btn = document.getElementById('btn-add-score');
         btn.disabled = !canAdd;
         btn.classList.toggle('pulse-ready', canAdd);
-
         if (canAdd) updateStepIndicator(3);
         else if (selectedTeam) updateStepIndicator(2);
     }
@@ -2002,27 +1983,20 @@
         if (gameFinished) return;
         const val = Number(currentInputStr);
         if (!selectedTeam || val <= 0) return;
-
         const scoringTeam = selectedTeam;
-
         roundsHistory.push({
             roundNum: roundNumber,
             roundName: `الجولة ${roundNumber}`,
             winnerTeam: scoringTeam,
             points: val
         });
-
         if (scoringTeam === 1) team1Score += val;
         else team2Score += val;
-
         roundNumber++;
         document.getElementById('round-badge').innerText = `الجولة ${roundNumber}`;
-
         animateScoreBump(scoringTeam);
-
         resetInputState();
         updateScoreboardUI();
-
         if (team1Score >= targetScore || team2Score >= targetScore) {
             const winningTeam = team1Score >= targetScore ? 1 : 2;
             setTimeout(() => handleGameWin(winningTeam), 380);
@@ -2052,16 +2026,13 @@
         gameFinished = true;
         gameInProgress = false;
         lockAllInput();
-
         saveFinishedGameToArchive(winnerTeam);
         persistState();
 
         const t1Name = document.getElementById('game-name-1').innerText;
         const t2Name = document.getElementById('game-name-2').innerText;
-
         const t1RoundsCount = roundsHistory.filter(r => r.winnerTeam === 1).length;
         const t2RoundsCount = roundsHistory.filter(r => r.winnerTeam === 2).length;
-
         const winnerName = winnerTeam === 1 ? t1Name : t2Name;
         const loserName = winnerTeam === 1 ? t2Name : t1Name;
         const winnerRounds = winnerTeam === 1 ? t1RoundsCount : t2RoundsCount;
@@ -2071,7 +2042,6 @@
 
         document.getElementById('modal-winner-name').innerText = winnerName;
         document.getElementById('modal-winner-stats').innerText = `عدد الجولات: ${winnerRounds} | النقاط: ${winnerScore}`;
-
         document.getElementById('modal-loser-name').innerText = loserName;
         document.getElementById('modal-loser-stats').innerText = `عدد الجولات: ${loserRounds} | النقاط: ${loserScore}`;
 
@@ -2081,14 +2051,9 @@
 
     function startNewFromModal() {
         document.getElementById('win-modal').classList.remove('show');
-        team1Score = 0;
-        team2Score = 0;
-        roundsHistory = [];
-        roundNumber = 1;
-        gameInProgress = false;
-        gameFinished = false;
+        team1Score = 0; team2Score = 0; roundsHistory = []; roundNumber = 1;
+        gameInProgress = false; gameFinished = false;
         persistState();
-
         document.getElementById('screen-game').classList.remove('active');
         document.getElementById('screen-history').classList.remove('active');
         document.getElementById('screen-past-games').classList.remove('active');
@@ -2104,7 +2069,6 @@
     function updateScoreboardUI() {
         const rem1 = Math.max(0, targetScore - team1Score);
         const rem2 = Math.max(0, targetScore - team2Score);
-
         document.getElementById('score-display-1').innerText = team1Score;
         document.getElementById('score-display-2').innerText = team2Score;
         document.getElementById('rem-inside-1').innerText = rem1;
@@ -2124,11 +2088,9 @@
         } else {
             let ratio1 = (team1Score / total) * 100;
             ratio1 = Math.max(6, Math.min(94, ratio1));
-
             fill1.style.width = `${ratio1}%`;
             fill2.style.width = `${100 - ratio1}%`;
             dot.style.right = `${ratio1}%`;
-
             const diff = Math.abs(team1Score - team2Score);
             if (team1Score > team2Score) {
                 label.innerText = `تقدم ${document.getElementById('game-name-1').innerText} بـ ${diff} نقطة`;
@@ -2146,9 +2108,7 @@
         document.getElementById('history-screen-title').innerText = 'سجل الجولات الحالية';
         document.getElementById('history-team1-name').innerText = document.getElementById('game-name-1').innerText;
         document.getElementById('history-team2-name').innerText = document.getElementById('game-name-2').innerText;
-
         renderCurrentHistory();
-
         document.getElementById('screen-game').classList.remove('active');
         document.getElementById('screen-setup').classList.remove('active');
         document.getElementById('screen-past-games').classList.remove('active');
@@ -2182,15 +2142,11 @@
         document.getElementById('history-team2-stats').innerText = `المجموع: ${score2} / المتبقي: ${rem2}`;
 
         const renderTeamList = (teamNum, container) => {
-            const items = historyArr
-                .map((item, idx) => ({ item, idx }))
-                .filter(entry => entry.item.winnerTeam === teamNum);
-
+            const items = historyArr.map((item, idx) => ({ item, idx })).filter(entry => entry.item.winnerTeam === teamNum);
             if (items.length === 0) {
                 container.innerHTML = '<div class="empty-history">لا توجد جولات مسجلة</div>';
                 return;
             }
-
             items.forEach(({ item, idx }) => {
                 const div = document.createElement('div');
                 div.className = 'history-row';
@@ -2202,7 +2158,6 @@
                 container.appendChild(div);
             });
         };
-
         renderTeamList(1, list1);
         renderTeamList(2, list2);
     }
@@ -2216,32 +2171,50 @@
     function performDeleteRound(index) {
         const removed = roundsHistory[index];
         if (!removed) return;
-
-        if (removed.winnerTeam === 1) {
-            team1Score = Math.max(0, team1Score - removed.points);
-        } else {
-            team2Score = Math.max(0, team2Score - removed.points);
-        }
-
+        if (removed.winnerTeam === 1) team1Score = Math.max(0, team1Score - removed.points);
+        else team2Score = Math.max(0, team2Score - removed.points);
         roundsHistory.splice(index, 1);
-
         roundsHistory.forEach((item, i) => {
             item.roundNum = i + 1;
             item.roundName = `الجولة ${i + 1}`;
         });
         roundNumber = roundsHistory.length + 1;
         document.getElementById('round-badge').innerText = `الجولة ${roundNumber}`;
-
         if (team1Score < targetScore && team2Score < targetScore) {
             gameFinished = false;
             gameInProgress = true;
             resetInputState();
         }
-
         updateScoreboardUI();
         renderCurrentHistory();
         persistState();
     }
+
+    /* ===== تثبيت PWA ===== */
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('pwa-install-btn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = 'block';
+    });
+
+    async function installPWA() {
+        if (!deferredPrompt) {
+            alert('التثبيت غير متاح حالياً. تأكد من فتح الموقع عبر HTTPS واستخدام Chrome أو Edge.');
+            return;
+        }
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBtn.style.display = 'none';
+        deferredPrompt = null;
+    }
+
+    window.addEventListener('appinstalled', () => {
+        installBtn.style.display = 'none';
+        deferredPrompt = null;
+    });
 
     window.onload = function() {
         loadSavedState();
